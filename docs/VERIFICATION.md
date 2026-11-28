@@ -4,9 +4,9 @@ The supported test environment and results are recorded in
 [VALIDATION.md](VALIDATION.md). Repeatable commands and test boundaries are in
 [INTEGRATION.md](INTEGRATION.md).
 
-The client is pinned to `uptime-kuma-api2` 2.9.0 and the integration target is
-Kuma 2.5.9. Passing that matrix does not establish compatibility with every v2
-release: Kuma's internal management API can change.
+The client is pinned to `uptime-kuma-api2` 2.9.0 and the hosted integration target
+for 0.2.1 is Kuma 2.5.12. Compatibility evidence applies to the exact versions
+listed in [VALIDATION.md](VALIDATION.md).
 
 ## Automated coverage
 

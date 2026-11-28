@@ -1,7 +1,10 @@
 name: checks
 on:
   push:
+    branches: [main]
+    tags: ['v*']
   pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -13,6 +16,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
@@ -30,10 +35,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: louislam/uptime-kuma
-          ref: df601c58d9205562f34cfe5ef35264b341019d19 # 2.5.9
+          ref: 5aa5dec425f8a955b54e150636979a6927745ec5 # 2.5.12
           path: .verification/uptime-kuma
           persist-credentials: false
       - uses: actions/setup-node@v4

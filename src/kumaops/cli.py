@@ -18,6 +18,20 @@ from .engine import apply, plan
 from .operations import apply_lock, initialize
 
 
+def print_plan(actions):
+    for action in actions:
+        detail = ": " + ", ".join(action.payload["fields"]) if action.verb == "conflict" else ""
+        print(action.summary() + detail)
+    conflicts = sum(a.verb == "conflict" for a in actions)
+    if conflicts:
+        print(f"Plan blocked: {conflicts} conflicting resource(s). No changes applied.")
+    else:
+        print(
+            f"Plan: {len(actions)} additive action(s). No delete or configuration update operations.",
+            flush=True,
+        )
+
+
 def credentials(env, prompt_2fa, non_interactive=False):
     username = env.get("KUMA_USERNAME")
     password = env.get("KUMA_PASSWORD")
@@ -31,7 +45,7 @@ def credentials(env, prompt_2fa, non_interactive=False):
         require(interactive, "--two-factor needs a terminal; use KUMA_TOTP_CODE in automation")
         token = getpass.getpass("Current six-digit 2FA code: ")
     require(bool(username and password), "Set KUMA_USERNAME and KUMA_PASSWORD or use a terminal")
-    require(not token or re.fullmatch(r"\d{6}", token), "2FA code must be six digits")
+    require(not token or re.fullmatch(r"[0-9]{6}", token), "2FA code must be six digits")
     return username, password, token
 
 
@@ -109,24 +123,10 @@ def main(argv=None):
         elif status == "error":
             print("Error: " + message, file=sys.stderr)
         else:
-            for action in actions:
-                print(
-                    action.summary()
-                    + (
-                        ": " + ", ".join(action.payload["fields"])
-                        if action.verb == "conflict"
-                        else ""
-                    )
-                )
+            if command in {"plan", "check"}:
+                print_plan(actions)
             if message:
                 print(message)
-            conflicts = sum(a.verb == "conflict" for a in actions)
-            if conflicts:
-                print(f"Plan blocked: {conflicts} conflicting resource(s). No changes applied.")
-            elif command in {"plan", "check", "apply"}:
-                print(
-                    f"Plan: {len(actions)} additive action(s). No delete or configuration update operations."
-                )
             if applied is not None:
                 print(f"Applied and verified {applied} action(s).")
 
@@ -160,7 +160,7 @@ def main(argv=None):
             "Set a valid KUMA_URL without credentials/query",
         )
         require(
-            url.startswith("https://") or args.allow_http,
+            urlsplit(url).scheme == "https" or args.allow_http,
             "HTTP requires --allow-http on a trusted lab network",
         )
         if args.ca_bundle:
@@ -179,9 +179,11 @@ def main(argv=None):
         try:
             result = api.login(username, password, token=token)
         except UptimeKumaException as exc:
-            raise ConfigError(
-                "Login failed; check credentials and use a fresh unused 2FA code. Kuma rejects a code already used for another login."
-            ) from exc
+            message = {
+                "authInvalidToken": "Kuma rejected the 2FA code. Use a fresh unused 2FA code and check the server clock.",
+                "Too frequently, try again later.": "Kuma rate-limited login. Wait before trying again.",
+            }.get(str(exc), "Kuma login failed. Check your credentials and Kuma server status.")
+            raise ConfigError(message) from exc
         require(
             isinstance(result, dict) and bool(result.get("token")),
             "Login incomplete; check credentials and supply current 2FA code",
@@ -191,6 +193,8 @@ def main(argv=None):
         if args.apply:
             with apply_lock(args.config.resolve().parent, url, cfg["namespace"]):
                 actions = plan(api, cfg, env)
+                if args.format == "text":
+                    print_plan(actions)
                 count = apply(api, cfg, env, actions)
             emit("applied", actions, applied=count)
             return 0

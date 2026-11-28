@@ -36,7 +36,7 @@ class BootstrapApi(UptimeKumaApi):
 
 def pytest_addoption(parser):
     parser.addoption(
-        "--live-kuma-source", type=Path, help="Disposable official Kuma 2.5.9 checkout"
+        "--live-kuma-source", type=Path, help="Disposable official Kuma 2.5.x checkout"
     )
     parser.addoption(
         "--discord-env-file",
@@ -102,7 +102,7 @@ def live_source(request):
     if source is None:
         pytest.skip("Opt in with --live-kuma-source; no live instance is used by default")
     source = source.resolve()
-    assert json.loads((source / "package.json").read_text())["version"] == "2.5.9"
+    assert json.loads((source / "package.json").read_text())["version"].startswith("2.5.")
     assert (source / "dist/index.html").is_file()
     assert (source / "node_modules").is_dir()
     return source
@@ -176,7 +176,10 @@ def live(live_source, tmp_path_factory, real_webhook):
         username, password = "kumaops-verification", secrets.token_urlsafe(32)
         client.setup(username, password)
         assert client.login(username, password).get("token")
-        assert client.info()["version"] == "2.5.9"
+        assert (
+            client.info()["version"]
+            == json.loads((live_source / "package.json").read_text())["version"]
+        )
         yield {
             "api": LiveAdapter(client),
             "local": local,

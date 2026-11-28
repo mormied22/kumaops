@@ -31,7 +31,9 @@ notification payloads. Treat resource keys as potentially operationally sensitiv
 
 `applied` is the verified action count for successful apply, otherwise null.
 An error does not imply zero writes: earlier operations may already have succeeded.
-Plans describe the current read; they are not saved approval artifacts.
+Text apply prints the current plan before the first write. JSON apply emits its
+single result after the operation. Run `--plan` separately to review changes before
+invoking `--apply`.
 
 ## Exit codes
 

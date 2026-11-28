@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from datetime import datetime, timedelta
+import time
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
@@ -97,14 +98,17 @@ def alert_cycle(live, namespace, webhook_env):
     cfg["monitors"]["http"].update({"maxretries": 0, "retryInterval": 20, "timeout": 10})
     # Only the HTTP monitor is relevant to this test.
     cfg["monitors"] = {"http": cfg["monitors"]["http"]}
-    now = datetime.now(ZoneInfo("Europe/London"))
+    now = datetime.now(ZoneInfo("Etc/UTC"))
+    if now.hour in {0, 23}:
+        now = now.astimezone(ZoneInfo("Etc/GMT+12"))
+    start = now - timedelta(minutes=1)
     end = now + timedelta(minutes=10)
-    assert now.date() == end.date(), "Run away from midnight for same-day maintenance"
     cfg["maintenance"]["weekly"].update(
         {
+            "timezone": now.tzinfo.key,
             "weekdays": [(now.weekday() + 1) % 7],
             "start_date": now.date().isoformat(),
-            "start": now.strftime("%H:%M"),
+            "start": start.strftime("%H:%M"),
             "end": end.strftime("%H:%M"),
             "monitors": ["http"],
         }
@@ -132,7 +136,6 @@ def alert_cycle(live, namespace, webhook_env):
         wait_for(lambda: heartbeat_status(1), timeout=60, description="baseline UP heartbeat")
         initial_down, initial_up = len(alerts("went down")), len(alerts("is up"))
         local.up = False
-        # The pinned client defaults to one retry at 60 seconds after the 20s interval.
         wait_for(
             lambda: len(alerts("went down")) == initial_down + 1,
             timeout=140,
@@ -194,13 +197,12 @@ def test_live_two_factor(live, monkeypatch, tmp_path, capsys):
     api.save_2fa(password)
     before = len(api.get_monitors())
     try:
-        for code in ("", totp(secret, -20), "invalid"):
+        with UptimeKumaApi(live["url"], timeout=10) as fresh:
+            assert fresh.login(live["username"], password).get("tokenRequired") is True
+        for code in (totp(secret, -20), "invalid"):
             with UptimeKumaApi(live["url"], timeout=10) as fresh:
-                try:
-                    result = fresh.login(live["username"], password, token=code)
-                    assert not result.get("token"), "Invalid 2FA input authenticated"
-                except UptimeKumaException:
-                    pass
+                with pytest.raises(UptimeKumaException, match="^authInvalidToken$"):
+                    fresh.login(live["username"], password, token=code)
         assert len(api.get_monitors()) == before
         # Exercise the real CLI against this same isolated server with 2FA enabled.
         import yaml
@@ -208,28 +210,38 @@ def test_live_two_factor(live, monkeypatch, tmp_path, capsys):
 
         cfg_path = tmp_path / "cli.yaml"
         cfg_path.write_text(yaml.safe_dump(config(live, "verify-cli")), encoding="utf-8")
-        for key, value in {
+        connection = {
             "KUMA_URL": live["url"],
             "KUMA_USERNAME": live["username"],
             "KUMA_PASSWORD": password,
             **FAKE_ENV,
-        }.items():
-            monkeypatch.setenv(key, value)
-        arguments = ["--config", str(cfg_path), "--allow-http"]
+        }
+        for key in connection:
+            monkeypatch.delenv(key, raising=False)
+        env_file = tmp_path / ".env"
+        env_file.write_text("".join(f"{key}={value}\n" for key, value in connection.items()))
+        arguments = ["--config", str(cfg_path), "--env-file", str(env_file), "--allow-http"]
         last_code = None
+
+        def fresh_code():
+            # Give login time to finish and avoid selecting a token at rollover.
+            if not 3 <= time.time() % 30 <= 25:
+                return None
+            candidate = totp(secret)
+            return candidate if candidate != last_code else None
+
         for mode in ("--plan", "--apply", "--plan"):
             code = wait_for(
-                lambda: totp(secret) if totp(secret) != last_code else None,
+                fresh_code,
                 timeout=45,
                 description="a fresh unused authenticator code",
             )
             monkeypatch.setenv("KUMA_TOTP_CODE", code)
             assert main([mode, *arguments]) == 0
             last_code = code
-            if mode == "--plan":
-                with UptimeKumaApi(live["url"], timeout=10) as fresh:
-                    with pytest.raises(UptimeKumaException):
-                        fresh.login(live["username"], password, token=code)
+        with UptimeKumaApi(live["url"], timeout=10) as fresh:
+            with pytest.raises(UptimeKumaException, match="^authInvalidToken$"):
+                fresh.login(live["username"], password, token=last_code)
         output = capsys.readouterr()
         assert "Plan: 0 additive action(s)" in output.out
         assert password not in output.out + output.err

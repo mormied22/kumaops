@@ -209,7 +209,8 @@ def load_config(path):
         mapping(item, {"timezone", "weekdays", "start_date", "start", "end", "active", "monitors"})
         try:
             ZoneInfo(item["timezone"])
-            date.fromisoformat(item["start_date"])
+            start_date = item["start_date"]
+            parsed_date = date.fromisoformat(start_date)
             for field in ("start", "end"):
                 require(
                     isinstance(item[field], str) and re.fullmatch(r"\d{2}:\d{2}", item[field]),
@@ -218,6 +219,10 @@ def load_config(path):
                 time.fromisoformat(item[field])
         except (KeyError, ValueError, TypeError, ZoneInfoNotFoundError) as exc:
             raise ConfigError("Invalid maintenance date, time or IANA timezone") from exc
+        require(
+            parsed_date.isoformat() == start_date,
+            "Maintenance start_date must be quoted YYYY-MM-DD",
+        )
         require(item["start"] < item["end"], "Maintenance must end later on the same day")
         days = item.get("weekdays")
         require(

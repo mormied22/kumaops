@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 — Unreleased
+
+- Install directly from a GitHub release wheel with dependency resolution.
+- Print the redacted text plan before the first apply write and give specific
+  guidance for rejected or rate-limited 2FA login attempts.
+- Validate canonical maintenance start dates before sending them to Kuma.
+- Update `python-dotenv` to 1.2.4, which includes the upstream advisory fix.
+- Exercise fresh 2FA codes and verify the specific replay rejection in live tests.
+- Exercise local live workflows against Kuma 2.5.9 and 2.5.12. Pin hosted tests to 2.5.12.
+- Require the full CI suite and a fresh wheel install before the release workflow
+  uploads version-specific artifacts and SHA-256 checksums.
 
 - Project header, live CI/release badges and a captured offline first-run preview.
 - Documentation hub, support guide, community guidelines and contribution opportunities.
@@ -21,7 +31,7 @@
 - Community contribution templates, security policy, roadmap and release artifact workflow.
 
 Existing resource updates/deletion remain blocked. Real Discord-channel verification
-and hosted CI results remain pending; see the validation record.
+remains pending. See the validation record for hosted CI results.
 
 ## 0.1.0-rc.1 — 2026-11-07
 

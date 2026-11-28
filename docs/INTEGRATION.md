@@ -7,16 +7,15 @@ stops the server and local receiver at the end; temporary databases and logs are
 local test artifacts and must not be published.
 
 Requires Node.js **22.17.0** (including its test virtual-clock API), Python 3.11+
-and the Python development dependencies. Tested locally with Python 3.12/Windows.
-CI is also configured for the pinned upstream on Linux; record its results after
-the first GitHub run rather than assuming parity.
+and the Python development dependencies. The Linux job uses the same pinned
+upstream. See [VALIDATION.md](VALIDATION.md) for observed runs.
 
 ## Obtain the pinned upstream
 
 Run from the KumaOps repository root:
 
 ```sh
-git clone --depth 1 --branch 2.5.9 https://github.com/louislam/uptime-kuma.git .verification/uptime-kuma
+git clone --depth 1 --branch 2.5.12 https://github.com/louislam/uptime-kuma.git .verification/uptime-kuma
 ```
 
 Inside `.verification/uptime-kuma`, run:
@@ -33,16 +32,15 @@ python -m pytest tests/integration -q --live-kuma-source .verification/uptime-ku
 ```
 
 The suite takes several minutes because it honors real monitor intervals and
-waits for unused authenticator codes. The alert fixture explicitly uses zero retries. Avoid running within ten minutes of midnight in
-Europe/London because v0.1 deliberately restricts maintenance to same-day windows.
-The test will refuse that boundary. Use a fresh temporary-directory name if a
-previous run's files are locked by Windows. Stop an interrupted test's exact
-process before rerunning; never broadly terminate all Node or Kuma processes.
+waits for unused authenticator codes. The alert fixture explicitly uses zero retries
+and selects a timezone that keeps its window on a single day. Use a fresh
+temporary-directory name if a previous run's files are locked by Windows. Stop
+an interrupted test's exact process before rerunning.
 
 ## What the tests exercise
 
-- Actual Socket.IO management calls and persistence against Kuma **2.5.9**
-  (`df601c58d9205562f34cfe5ef35264b341019d19`) and client **2.9.0**.
+- Actual Socket.IO management calls and persistence using client **2.9.0**.
+  CI pins Kuma **2.5.12** at `5aa5dec425f8a955b54e150636979a6927745ec5`.
 - HTTP, TCP and ping checks, groups, notification assignments, inactive weekly
   maintenance, correct scope, repeat-run no-ops and refusal on drift.
 - Real DOWN/UP transitions, maintenance suppression and resumption. In the

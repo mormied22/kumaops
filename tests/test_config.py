@@ -32,6 +32,8 @@ def test_invalid_yaml_rejected(tmp_path, content):
         ("maintenance", "weekly", "weekdays", [True]),
         ("maintenance", "weekly", "weekdays", [7]),
         ("maintenance", "weekly", "timezone", "Not/AZone"),
+        ("maintenance", "weekly", "start_date", "20260101"),
+        ("maintenance", "weekly", "start_date", "2026-W01-4"),
         ("maintenance", "weekly", "end", "02:00"),
         ("maintenance", "weekly", "active", "true"),
         ("maintenance", "weekly", "monitors", []),
