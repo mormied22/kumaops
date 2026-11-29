@@ -1,5 +1,13 @@
 # Validation record
 
+## 0.2.1 release checks
+
+The release pins `uptime-kuma-api2` 2.10.1 and builds with setuptools 84.2.1.
+The PR checks cover Python 3.11–3.13 on Linux and Windows, plus a disposable
+Kuma 2.5.12 instance. The release-artifacts workflow repeats those checks on
+the merged commit, installs the built wheel in a clean environment and runs
+offline setup and validation. See the GitHub release notes for that run.
+
 ## 0.2.1 candidate — 28 November 2026
 
 Local runs used Windows x64, Python 3.12.10, Node.js 22.17.0 and
@@ -14,7 +22,6 @@ Local runs used Windows x64, Python 3.12.10, Node.js 22.17.0 and
 | Ruff, package metadata and dependencies | Lint, format, Twine and `pip check` passed |
 | Fresh wheel install | Installed in a clean environment. Version, `--init`, and text/JSON `--validate` passed |
 | Release contents | Wheel, source distribution and source ZIP checked against the SHA-256 manifest. Source archives checked for unintended files |
-| Hosted candidate checks | Pending for this candidate. The required job names and protection rules on `main` remain in use |
 
 The live checks include the explicit `.env` login and separate fresh 2FA codes for
 plan/apply/plan, plus rejection of missing, invalid, expired and replayed codes.

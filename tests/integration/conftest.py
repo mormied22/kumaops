@@ -14,6 +14,7 @@ import subprocess
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.request import urlopen
 
 import pytest
 from uptime_kuma_api import UptimeKumaApi
@@ -157,19 +158,20 @@ def live(live_source, tmp_path_factory, real_webhook):
         stderr=log,
     )
     client = None
+    url = f"http://127.0.0.1:{port}"
     try:
 
         def ready():
             if process.poll() is not None:
                 pytest.fail("Disposable Kuma exited; inspect local server.log (do not publish it)")
             try:
-                with socket.create_connection(("127.0.0.1", port), timeout=0.5):
-                    return True
+                # Kuma can serve a temporary migration page before Socket.IO is ready.
+                with urlopen(f"{url}/socket.io/?EIO=4&transport=polling", timeout=0.5) as response:
+                    return response.read(2) == b"0{"
             except OSError:
                 return False
 
-        wait_for(ready, timeout=90)
-        url = f"http://127.0.0.1:{port}"
+        wait_for(ready, timeout=90, description="disposable Kuma Socket.IO listener")
         client = BootstrapApi(url, timeout=15)
         assert client.bootstrap_ready.wait(15), "Initial Kuma handshake did not complete"
         assert client.need_setup() is True

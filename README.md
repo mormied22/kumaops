@@ -33,9 +33,9 @@ for deployment and a read-only check to catch drift in automation.
 | --- | --- | --- |
 | Inspect additions and conflicting fields | Reuse matching resources without duplicates | Redacted JSON and explicit drift exit codes |
 
-> **Verified targets:** Kuma 2.5.9 and 2.5.12 with client 2.9.0. Discord provider behavior is
-> tested with a local receiver; real-channel delivery remains an opt-in check.
-> [Full verification matrix](docs/VALIDATION.md).
+> **Hosted test target** · Kuma 2.5.12 with client 2.10.1. The suite checks Discord
+> provider behavior with a local receiver. Real-channel delivery is an opt-in check.
+> [Full verification record](docs/VALIDATION.md).
 
 ## Why use it?
 

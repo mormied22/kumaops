@@ -39,7 +39,7 @@ an interrupted test's exact process before rerunning.
 
 ## What the tests exercise
 
-- Actual Socket.IO management calls and persistence using client **2.9.0**.
+- Actual Socket.IO management calls and persistence using client **2.10.1**.
   CI pins Kuma **2.5.12** at `5aa5dec425f8a955b54e150636979a6927745ec5`.
 - HTTP, TCP and ping checks, groups, notification assignments, inactive weekly
   maintenance, correct scope, repeat-run no-ops and refusal on drift.
