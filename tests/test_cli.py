@@ -65,7 +65,15 @@ def test_error_redaction_and_disconnect(monkeypatch, capsys):
     client.disconnect.assert_called_once()
 
 
-def test_2fa_replay_error_is_actionable_and_redacted(monkeypatch, capsys):
+@pytest.mark.parametrize(
+    "upstream,message",
+    [
+        ("authInvalidToken", "fresh unused 2FA code"),
+        ("Too frequently, try again later.", "Kuma rate-limited login"),
+        ("private-server-message", "Kuma login failed"),
+    ],
+)
+def test_login_error_is_actionable_and_redacted(monkeypatch, capsys, upstream, message):
     import uptime_kuma_api
 
     for key, value in {
@@ -75,11 +83,11 @@ def test_2fa_replay_error_is_actionable_and_redacted(monkeypatch, capsys):
     }.items():
         monkeypatch.setenv(key, value)
     client = Mock()
-    client.login.side_effect = uptime_kuma_api.UptimeKumaException("private-server-message")
+    client.login.side_effect = uptime_kuma_api.UptimeKumaException(upstream)
     monkeypatch.setattr(uptime_kuma_api, "UptimeKumaApi", Mock(return_value=client))
     path = Path(__file__).parents[1] / "examples" / "config.yaml"
     assert main(["--plan", "--config", str(path)]) == 2
     error = capsys.readouterr().err
-    assert "fresh unused 2FA code" in error
-    assert "private-server-message" not in error
+    assert message in error
+    assert upstream not in error
     client.disconnect.assert_called_once()

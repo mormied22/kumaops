@@ -33,9 +33,9 @@ for deployment and a read-only check to catch drift in automation.
 | --- | --- | --- |
 | Inspect additions and conflicting fields | Reuse matching resources without duplicates | Redacted JSON and explicit drift exit codes |
 
-> **Verified target:** Kuma 2.5.9 with client 2.9.0. Discord provider behavior is
-> tested with a local receiver; real-channel delivery remains an opt-in check.
-> [Full verification matrix](docs/VALIDATION.md).
+> **Hosted test target** · Kuma 2.5.12 with client 2.10.1. The suite checks Discord
+> provider behavior with a local receiver. Real-channel delivery is an opt-in check.
+> [Full verification record](docs/VALIDATION.md).
 
 ## Why use it?
 
@@ -55,17 +55,22 @@ for a future ownership-aware reconciliation model.
 
 ## Install
 
-Clone or extract this repository and open its root directory. Use a clean virtual
-environment so other Kuma client packages do not share the same import name.
+Download the `kumaops-…-py3-none-any.whl` file from the [latest GitHub release](https://github.com/mormied22/kumaops/releases/latest).
+In the download directory, use Python 3.11 or newer and a clean virtual environment.
+Replace `VERSION` with the version in the downloaded filename.
 
 ```sh
 python -m venv .venv
 # Linux/macOS
 . .venv/bin/activate
 # Windows PowerShell instead: .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m pip install --no-deps .
+python -m pip install ./kumaops-VERSION-py3-none-any.whl
+kumaops --version
 ```
+
+KumaOps is distributed through GitHub Releases. To work from a source checkout,
+run `python -m pip install .` from its root instead. The wheel and source install
+both resolve their Python dependencies through pip.
 
 ## Your first deployment
 
@@ -78,7 +83,7 @@ kumaops --init
 This creates `config.yaml` and `.env` beside it, refusing to overwrite either file.
 Edit the example URL in the config and set `KUMA_URL` in `.env`. Supply your Kuma
 username/password in that local file, through environment variables, or through
-hidden terminal input. Keep real environment files private.
+terminal prompts. The password prompt hides input. Keep real environment files private.
 
 ```yaml
 version: 1
@@ -103,9 +108,12 @@ kumaops --env-file .env --check
 ```
 
 A synchronized configuration returns exit code `0` from `--check`. Missing
-resources or conflicting settings return `3`. Apply performs its displayed plan
-immediately and verifies writes; it does not ask for another confirmation.
+resources or conflicting settings return `3`. Review `--plan` before running
+`--apply`. In text mode apply prints its current plan, then immediately starts
+writing and verifying each action.
 New monitors may send real notifications as soon as they start checking.
+For an HTTP-only disposable server on a trusted test network, add `--allow-http`
+to each connected command.
 
 **2FA:** add `--two-factor` to connected commands to enter a code through hidden
 input. Each command logs in separately: wait for a fresh unused code between runs.

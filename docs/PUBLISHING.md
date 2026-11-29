@@ -1,50 +1,44 @@
 # Maintainer release guide
 
-## Prepare a release
+## Prepare the release
 
-1. Run the offline checks in [CONTRIBUTING.md](../CONTRIBUTING.md) and the pinned
-   integration suite in [INTEGRATION.md](INTEGRATION.md).
-2. Update [VALIDATION.md](VALIDATION.md) with the exact versions and results.
-   Keep real webhooks, authentication codes and raw logs out of the report.
-3. Update `pyproject.toml`, `src/kumaops/__init__.py` and `CHANGELOG.md`. Record
-   the tested scope and remaining qualification work in
-   [VERIFICATION.md](VERIFICATION.md).
-4. Build and package the artifacts:
+1. Update `pyproject.toml`, `src/kumaops/__init__.py` and [CHANGELOG.md](../CHANGELOG.md)
+   together. Run the checks in [CONTRIBUTING.md](../CONTRIBUTING.md) and
+   [INTEGRATION.md](INTEGRATION.md).
+2. Record exactly what passed and which versions were used in [VALIDATION.md](VALIDATION.md).
+   Keep credentials, real webhooks and private logs out of release material.
+3. Merge through the required checks on `main`. Run the GitHub Actions
+   [release-artifacts workflow](https://github.com/mormied22/kumaops/actions/workflows/release-check.yml)
+   on `main` and record its commit SHA. The workflow runs the CI matrix and the
+   pinned Kuma integration suite before building and smoke-testing the wheel.
 
-```sh
-python -m build --no-isolation
-python tools/package_release.py
-```
-
-The package script creates an allowlisted source ZIP and SHA-256 checksums in
-`dist/`. Review the archive, examples and license attribution before publishing.
-
-## Initial GitHub upload
-
-Create an empty repository named `kumaops` under `mormied22`. Leave the README,
-license and gitignore options unchecked because these files are already included.
-From an extracted source directory:
+To reproduce the artifact build locally from a clean checkout, use a fresh output
+directory and install the development dependencies first:
 
 ```sh
-git init -b main
-git add .
-git diff --cached --check
-git status --short
-git commit -m "Initial KumaOps release"
-git remote add origin https://github.com/mormied22/kumaops.git
-git push -u origin main
+python -m build --no-isolation --outdir dist/release
+python tools/package_release.py --output-dir dist/release
 ```
 
-These commands assume a new, empty repository. Inspect existing repositories and
-remotes before changing them. Use your normal GitHub authentication and preferred
-Git author identity; no credentials belong in the repository URL.
+The packager verifies the source ZIP and lists three files in `SHA256SUMS.txt`.
+Use `sha256sum -c SHA256SUMS.txt` on GNU/Linux or `shasum -a 256 -c SHA256SUMS.txt`
+on macOS. On PowerShell, run `Get-FileHash -Algorithm SHA256` on each artifact and
+compare the values with the matching lines in the file.
 
-## Publish the release
+## Publish on GitHub
 
-Wait for the offline matrix and Kuma integration job in Actions to pass. Draft a
-release from `main` using tag `v0.2.0`. Leave **This is a pre-release** unchecked.
-Attach the source ZIP, wheel, source distribution and `SHA256SUMS.txt` from `dist/`.
-Do not attach environment files, databases or test logs.
+1. Download `kumaops-release` from the successful workflow run. Inspect the source
+   ZIP and source distribution, then verify the hashes. Keep this artifact set
+   together and use the run's exact source commit for the release tag.
+2. Draft a release for `v<VERSION>` pointing to that commit. Attach the wheel,
+   source distribution, source ZIP and `SHA256SUMS.txt`. State the tested Kuma
+   version in the notes and distinguish the loopback notification check from
+   actual Discord delivery.
+3. After publishing, verify the public release link, asset names and checksums.
+   Download the wheel into a fresh virtual environment and run the [quick start](../README.md#your-first-deployment)
+   through offline validation.
 
-State the tested Kuma version and remaining real Discord-delivery limitation in
-the release notes. Do not describe untested integrations as verified.
+GitHub Releases provides the public install path. PyPI distribution requires
+[Trusted Publishing setup](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+and a first upload. Update the public install instructions once a PyPI release
+is available.

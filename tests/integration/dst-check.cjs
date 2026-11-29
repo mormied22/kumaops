@@ -7,7 +7,7 @@ const { createRequire } = require('node:module');
 const { mock } = require('node:test');
 const source = path.resolve(process.argv[2]);
 const upstream = createRequire(path.join(source, 'package.json'));
-assert.equal(upstream('./package.json').version, '2.5.9');
+assert.match(upstream('./package.json').version, /^2\.5\./);
 const dayjs = upstream('dayjs');
 dayjs.extend(upstream('dayjs/plugin/utc'));
 dayjs.extend(upstream('./server/modules/dayjs/plugin/timezone'));

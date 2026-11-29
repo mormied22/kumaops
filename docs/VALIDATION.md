@@ -1,5 +1,35 @@
 # Validation record
 
+## 0.2.1 release checks
+
+The release pins `uptime-kuma-api2` 2.10.1 and builds with setuptools 84.2.1.
+The PR checks cover Python 3.11–3.13 on Linux and Windows, plus a disposable
+Kuma 2.5.12 instance. The release-artifacts workflow repeats those checks on
+the merged commit, installs the built wheel in a clean environment and runs
+offline setup and validation. See the GitHub release notes for that run.
+
+## 0.2.1 candidate — 28 November 2026
+
+Local runs used Windows x64, Python 3.12.10, Node.js 22.17.0 and
+`uptime-kuma-api2` 2.9.0. The disposable Kuma runs used 2.5.9
+(`df601c58d9205562f34cfe5ef35264b341019d19`) and 2.5.12
+(`5aa5dec425f8a955b54e150636979a6927745ec5`).
+
+| Check | Result |
+| --- | --- |
+| Offline tests | 64 passed, 5 live cases skipped |
+| Live Kuma tests | 4 passed, 1 real Discord case skipped per target |
+| Ruff, package metadata and dependencies | Lint, format, Twine and `pip check` passed |
+| Fresh wheel install | Installed in a clean environment. Version, `--init`, and text/JSON `--validate` passed |
+| Release contents | Wheel, source distribution and source ZIP checked against the SHA-256 manifest. Source archives checked for unintended files |
+
+The live checks include the explicit `.env` login and separate fresh 2FA codes for
+plan/apply/plan, plus rejection of missing, invalid, expired and replayed codes.
+Actual Discord delivery remains opt-in. The pinned hosted target for the next run
+is 2.5.12.
+
+## 0.2.0 release evidence
+
 Validated on **21 November 2026** using Windows x64, Python **3.12.14**, Node.js
 **22.17.0**, Uptime Kuma **2.5.9** and `uptime-kuma-api2` **2.9.0**.
 
@@ -51,6 +81,12 @@ trust/timeout controls and validated monitor settings. The offline suite covers
 those features; the live suite exercises the current CLI and new monitor fields.
 [Hosted CI passed on the merged commit](https://github.com/mormied22/kumaops/actions/runs/45036279592). The real Discord test remains
 skipped because no dedicated webhook was supplied.
+
+The [tag-triggered run](https://github.com/mormied22/kumaops/actions/runs/45036995464)
+passed the six offline jobs and failed a live 2FA login. The latest reviewed
+[main run](https://github.com/mormied22/kumaops/actions/runs/45042691416) passed
+all seven jobs. The 0.2.1 suite tightens timing and checks the reason for
+invalid-code rejection.
 
 The real-server alert fixture explicitly sets maxretries to zero and retryInterval
 to 20 seconds; omitted production settings retain their previous client defaults.

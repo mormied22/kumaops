@@ -45,8 +45,18 @@ def test_live_plan_reads_only(connected, capsys):
 
 def test_cli_apply_and_rerun(connected, capsys):
     api, _ = connected
+    original = api.add_notification
+
+    def add_notification(**payload):
+        output = capsys.readouterr().out
+        assert "CREATE notification/discord" in output
+        assert "Applied and verified" not in output
+        return original(**payload)
+
+    api.add_notification = add_notification
     assert main(arguments("--apply")) == 0
     assert len(api.writes) == 6
+    assert "Applied and verified 6" in capsys.readouterr().out
     assert main(arguments("--apply")) == 0
     assert len(api.writes) == 6
     assert "Applied and verified 0" in capsys.readouterr().out

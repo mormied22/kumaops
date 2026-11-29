@@ -1,20 +1,22 @@
 [build-system]
-requires = ["setuptools>=77,<83"]
+requires = ["setuptools>=77,<85"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "kumaops"
-version = "0.2.0"
+version = "0.2.1"
 description = "Conservative YAML provisioning for Uptime Kuma v2"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = ["uptime-kuma-api2==2.9.0", "PyYAML==6.0.3", "python-dotenv==1.2.1", "tzdata==2026.6"]
+dependencies = ["uptime-kuma-api2==2.10.1", "PyYAML==6.0.3", "python-dotenv==1.2.4", "tzdata==2026.6"]
 
 [project.urls]
 Homepage = "https://github.com/mormied22/kumaops"
 Repository = "https://github.com/mormied22/kumaops"
 Issues = "https://github.com/mormied22/kumaops/issues"
+Documentation = "https://github.com/mormied22/kumaops/tree/main/docs"
+Changelog = "https://github.com/mormied22/kumaops/blob/main/CHANGELOG.md"
 
 [project.scripts]
 kumaops = "kumaops.cli:main"
