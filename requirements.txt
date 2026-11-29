@@ -1,4 +1,4 @@
 uptime-kuma-api2==2.10.1
-PyYAML==6.0.3
+PyYAML==6.0.4
 python-dotenv==1.2.4
 tzdata==2026.6
